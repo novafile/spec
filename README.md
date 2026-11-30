@@ -19,6 +19,7 @@ This repository is the language-neutral home of the format:
 | Project | Language | Contents |
 | --- | --- | --- |
 | [novafile/nova](https://github.com/novafile/nova) | Rust | Reference implementation: crates `novafile-*` (umbrella crate `novafile`), CLI `nvf`, language server `nvf-lsp` |
+| [novafile/nova-jvm](https://github.com/novafile/nova-jvm) | Kotlin / Java | Value model, text and binary representations, Jackson 3 binding, Spring Boot starter; passes the `text/` and `binary/` conformance cases |
 | [novafile/vscode-novafile](https://github.com/novafile/vscode-novafile) | TypeScript | VS Code extension: syntax highlighting and the language server client |
 | [novafile/tree-sitter-nova](https://github.com/novafile/tree-sitter-nova) | tree-sitter | Grammar for Helix, Neovim, Zed and others |
 
