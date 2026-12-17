@@ -1,0 +1,5 @@
+{
+  "binary": "0d020c656974686572100e407365616c656407030405060a746f6b656e100e407365616c65640703010203",
+  "canonical": "either: @sealed(\"BAUG\")\ntoken: @sealed(\"AQID\")\n",
+  "revision": "sha256:f19a2c996fbffad0bde30babdd9e34ddaa0e396b367970791201633e5a184741"
+}

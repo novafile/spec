@@ -1,0 +1,9 @@
+@schema conformance.test/sealed-shape@1.0.0
+@root Doc
+
+record Doc:
+  token: string @secret
+  pin?: u16 @secret
+  note?: string
+  either?: string @secret | int
+  plain?: string | int

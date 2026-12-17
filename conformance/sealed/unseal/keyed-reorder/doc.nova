@@ -1,0 +1,13 @@
+@schema conformance.test/sealed@1.0.0
+
+services:
+  - id: web
+    db_url: @sealed("AccjEtNUz4gMysjoVU3GMqUKGb5S4nOGtvaS+swqyBWGpDIsl34/9OylOmWgfzx7tVzyxuhERP1pscryp7eF")
+  - id: api
+    db_url: @sealed("AbfD8gxONGitA69Y9AHDPy5zZ2rPTPBxSlnGBDVl4oKRCRgwPW0gpGxxvPGrD2Ll1FmhnBy/vXWmtryIJqYJ")
+    pin: @sealed("AXLEnq4huQ+TvVFxXzRB29JwCd8DRTxAaB8YSpfQdlD76crbZf0XTxfUrEI=")
+    admin: @sealed("AbQFPifaiiA1lC4tX5UI11NCqfCYbRni6vccvAu+10JvMmlYxDiqY65iQc3OxKnKmEl4WBnP95ZVjZBQbNUSqKwcf+yU")
+tokens:
+  - @sealed("AY+OExuJHV/QZfFJHUimKrgey3C4k/z0kCzBjMAgdAbrXqdbhELrfPUN2ZmohHOk")
+  - @sealed("AYBTKTN34TiLI9CaTHUVnWuChJTEShTehWv8USWfoncl6lyCbjswYBe4aDDxJ7+9")
+note: hello

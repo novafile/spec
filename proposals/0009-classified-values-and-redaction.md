@@ -26,7 +26,7 @@ This proposal lets **schemas classify values**, and makes **every egress path re
 | Reveal | CLI flag for humans (`--reveal`, `--reveal=personal`, `--reveal=PATH`); for agent hosts, host policy bound per tool call (like §7.5 scopes), never a request parameter |
 | Side channels closed | Filters as oracles, `@key` and set/map-key positions, validation and conflict messages, revisions over low-entropy secrets, placeholders written back, template derivations |
 | Threat model | Tier 1: preventing accidental exposure (CLI, LSP, agents with a shell). Tier 2: a boundary for hosts that mediate all access. Only tier 2 claims anything against a deliberate adversary |
-| Rejected | In-document markers, encryption, heuristic detection by field name, classification in annotations (0003 already says "not for secrets") |
+| Rejected | In-document markers, heuristic detection by field name, classification in annotations (0003 already says "not for secrets"). Encryption, first rejected here, is proposal 0012 |
 
 ## 0009.1 Motivation
 
@@ -53,10 +53,10 @@ Entries marked ○ are from background knowledge and were not re-read for this d
 
 Two tiers, and the specification states which properties hold in which.
 
-- **Tier 1: accident prevention.** The reader has access to the stored document (a developer, a CLI pipeline, an agent with a shell). Redaction prevents values from being *emitted by NOVA tools without intent*. It does not stop `cat file.nova`. Everything in 0009.4 to 0009.6 applies.
+- **Tier 1: accident prevention.** The reader has access to the stored document (a developer, a CLI pipeline, an agent with a shell). Redaction prevents values from being *emitted by NOVA tools without intent*. It does not stop `cat file.nova` or `grep`; sealed values (proposal 0012) do, by storing classified values encrypted. Everything in 0009.4 to 0009.6 applies.
 - **Tier 2: mediated access.** The agent's only access is through a host that exposes `get` and `patch` (§8.1). Here redaction is a boundary. The host must also close the revision channel (0009.6.5) and enforce reveal policy itself.
 
-Out of scope: encryption at rest, key management, and protecting values from the host.
+Out of scope: encryption at rest (now proposal 0012), key management, and protecting values from the host.
 
 ## 0009.4 Schema language
 
@@ -202,7 +202,7 @@ Templates (§9, and expressions per 0006) are total and value-level, so **taint 
 ## 0009.10 YAGNI / rejected
 
 - **In-document markers** (`password: @secret("…")`). These would put classification under the writer's control and in the value model, and they would change revisions when a field is reclassified. The schema owns meaning.
-- **Encryption, envelopes for ciphertext, key references.** These are storage concerns. A `@secret` string can hold a reference (`vault:…`) by convention.
+- **Encryption, envelopes for ciphertext, key references.** First rejected as storage concerns. Agents that read files directly made storage the concern: proposal 0012 seals classified values in place, with the schema deciding what is sealed. A `@secret` string can still hold a reference (`vault:…`) by convention.
 - **Heuristic detection** of secrets by name or entropy in redact mode. Lints suggest classification; redaction never guesses.
 - **Classification in annotations** (0003). Annotations are part of the value and writable by third parties, so anyone could declassify.
 - **Classification in std** (0008). A classified std type could not be declassified by its users.
