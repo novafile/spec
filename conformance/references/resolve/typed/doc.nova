@@ -1,0 +1,3 @@
+port: @env("PORT")
+token: @file("token")
+note: @env("NOTE")

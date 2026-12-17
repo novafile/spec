@@ -1,0 +1,6 @@
+{
+  "col": 4,
+  "error": true,
+  "line": 1,
+  "message": "@file(\"a b\"): needs a relative path of letters, digits, `-`, `.`, `_` and `/`, without empty, `.` or `..` parts"
+}

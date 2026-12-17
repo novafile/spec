@@ -1,0 +1,9 @@
+{
+  "error": true,
+  "issue_paths": [
+    "note"
+  ],
+  "messages": [
+    "@file reference in a position whose type is not classified; use @env, or mark the field @secret"
+  ]
+}

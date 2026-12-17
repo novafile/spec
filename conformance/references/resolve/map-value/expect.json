@@ -1,0 +1,5 @@
+{
+  "binary": "0d020a6e616d65730e01060670696e03f2c0010a706c61696e03f2c001",
+  "canonical": "names: @map{pin => 12345}\nplain: 12345\n",
+  "revision": "sha256:60f927f3e04f16ad0439cc84dd53782465a9ae93401738c8c140ac2101383a99"
+}

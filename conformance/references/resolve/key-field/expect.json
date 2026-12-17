@@ -1,0 +1,4 @@
+{
+  "error": "invalid",
+  "message": "items[0]: @file and @env references cannot be map keys, set elements or @key fields"
+}

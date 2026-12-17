@@ -1,0 +1,5 @@
+{
+  "binary": "0d03086e6f7465061274776f0a6c696e657308706f727403a07e0a746f6b656e060a3132333435",
+  "canonical": "note: |-\n  two\n  lines\nport: 8080\ntoken: \"12345\"\n",
+  "revision": "sha256:77b6fc0f0ad30ba8b67294eb871654f01c9e0cace4cef67ea27d763e4dc642f5"
+}
