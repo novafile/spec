@@ -53,10 +53,10 @@ A reference stands for a value of the type at its place, checked once it is fetc
 
 A loader resolves references before it resolves the document against its schema, after unsealing (0012):
 
-1. Check the placement (0013.3) on the stored value, before anything is fetched: afterwards a fetched value no longer shows that it came from a file. A misplaced reference fails the load.
+1. Validate the stored value, references in place, before anything is fetched. This checks the placement (0013.3), which a fetched value no longer shows, and any other issue: a document that would fail anyway reads nothing, and a tool never shows fetched secrets of a document whose values it cannot classify.
 2. Fetch the text: the variable `NAME`, or the file `PATH` under the secrets directory. Both the directory and the file are resolved through symbolic links, and the file MUST lie inside the directory. Kubernetes links a Secret's keys through `..data` inside the mount, which passes; a link out of the directory does not. Files larger than 1 MiB are refused.
 3. Drop one trailing line feed (and a carriage return before it). Secret stores and editors usually add one.
-4. Type the text by the schema type at its place: the text itself for a string, bytes, timestamp, duration or literal type, otherwise the text read as a NOVA flow value, so `8080` is an int for a `u16`. Without a schema the value is a string. Text that reads as a reference or a sealed value is refused: a fetched value is never fetched again or unsealed.
+4. Type the text by the schema type at its place: the text itself for a string, bytes, timestamp, duration or literal type, otherwise the text read as a NOVA flow value, so `8080` is an int for a `u16`. Text that reads as a string, or not at all, stays as fetched: `abc #def` is not `abc` with a comment. Without a schema the value is a string. Text that reads as a reference or a sealed value is refused: a fetched value is never fetched again or unsealed.
 5. Resolve the document as usual. A fetched value that does not fit its type is a resolution issue. Messages about classified values do not show them (0009).
 
 - **Opt-in.** A loader fetches only from the sources the caller names. Without a secrets directory, `@file` fails; without permission to read the environment, `@env` fails. Loaders that take no sources MUST fail on a reference instead of passing the variant to the application.
