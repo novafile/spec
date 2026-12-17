@@ -53,10 +53,11 @@ A reference stands for a value of the type at its place, checked once it is fetc
 
 A loader resolves references before it resolves the document against its schema, after unsealing (0012):
 
-1. Fetch the text: the variable `NAME`, or the file `PATH` under the secrets directory. Both the directory and the file are resolved through symbolic links, and the file MUST lie inside the directory. Kubernetes links a Secret's keys through `..data` inside the mount, which passes; a link out of the directory does not. Files larger than 1 MiB are refused.
-2. Drop one trailing line feed (and a carriage return before it). Secret stores and editors usually add one.
-3. Type the text by the schema type at its place: the text itself for a string, bytes, timestamp, duration or literal type, otherwise the text read as a NOVA flow value, so `8080` is an int for a `u16`. Without a schema the value is a string.
-4. Resolve the document as usual. A fetched value that does not fit its type is a resolution issue. Messages about classified values do not show them (0009).
+1. Check the placement (0013.3) on the stored value, before anything is fetched: afterwards a fetched value no longer shows that it came from a file. A misplaced reference fails the load.
+2. Fetch the text: the variable `NAME`, or the file `PATH` under the secrets directory. Both the directory and the file are resolved through symbolic links, and the file MUST lie inside the directory. Kubernetes links a Secret's keys through `..data` inside the mount, which passes; a link out of the directory does not. Files larger than 1 MiB are refused.
+3. Drop one trailing line feed (and a carriage return before it). Secret stores and editors usually add one.
+4. Type the text by the schema type at its place: the text itself for a string, bytes, timestamp, duration or literal type, otherwise the text read as a NOVA flow value, so `8080` is an int for a `u16`. Without a schema the value is a string. Text that reads as a reference or a sealed value is refused: a fetched value is never fetched again or unsealed.
+5. Resolve the document as usual. A fetched value that does not fit its type is a resolution issue. Messages about classified values do not show them (0009).
 
 - **Opt-in.** A loader fetches only from the sources the caller names. Without a secrets directory, `@file` fails; without permission to read the environment, `@env` fails. Loaders that take no sources MUST fail on a reference instead of passing the variant to the application.
 - **Errors** name the reference and its place, never the fetched text.
@@ -66,8 +67,9 @@ A loader resolves references before it resolves the document against its schema,
 
 | Tool | Behaviour |
 | --- | --- |
-| `nvf get`/`convert`/`diff`/`stats`/`hash --resolve`, `nvf fmt --to json…` | Fetch `@file` values from `NOVA_SECRETS_DIR` and `@env` values from the environment before the output is redacted: classified values stay hidden without `--reveal` |
-| `nvf get` without `--resolve`, `fmt` (NOVA text), `patch`, `unseal` | Show references as written. The name of a variable or file is not a secret |
+| `nvf get`/`convert`/`stats --resolve`, `nvf fmt --to json…` | Fetch `@file` values from `NOVA_SECRETS_DIR` and `@env` values from the environment before the output is redacted: classified values stay hidden without `--reveal`. `@file` needs the document's schema, which says where it may stand |
+| `nvf diff`, `hash`, `fmt` (NOVA text) with `--resolve` | Refused: they work on the stored document |
+| Without `--resolve` | References are shown as written, and redacted where classified like any other value. `fmt`, `patch` and `unseal` keep them |
 | Agent mode | `--resolve` is refused: a reference may name a secret that the document does not hold |
 | `nvf lint` | `classified-in-clear` does not count references |
 | Editors | A hover names the variable or file. The clear tab does not black out references |
