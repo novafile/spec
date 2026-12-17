@@ -1,0 +1,15 @@
+@schema conformance.test/references@1.0.0
+@root Doc
+
+record Item:
+  id: string @key
+
+record Doc:
+  port?: u16
+  token?: string @secret
+  note?: string
+  either?: string @secret | int
+  plain?: string | int
+  items?: list<Item>
+  tags?: set<string>
+  names?: map<string, int>

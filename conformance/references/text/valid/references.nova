@@ -1,0 +1,3 @@
+port: @env("PORT")
+password: @file("db/password")
+list: [@env("A_1"), @file("k8s-key.v2")]

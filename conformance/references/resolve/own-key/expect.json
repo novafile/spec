@@ -1,0 +1,4 @@
+{
+  "error": "reference",
+  "message": "@env(\"NOVA_IDENTITY\") at note: names one of nova's own keys, which must not become configuration"
+}

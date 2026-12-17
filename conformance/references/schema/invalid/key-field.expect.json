@@ -1,0 +1,9 @@
+{
+  "error": true,
+  "issue_paths": [
+    "items[0]"
+  ],
+  "messages": [
+    "@file and @env references cannot be map keys, set elements or @key fields"
+  ]
+}

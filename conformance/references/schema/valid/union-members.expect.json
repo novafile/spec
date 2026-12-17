@@ -1,0 +1,5 @@
+{
+  "binary": "0d020c656974686572100a4066696c65060c6569746865720a706c61696e100840656e76060a504c41494e",
+  "canonical": "either: @file(\"either\")\nplain: @env(\"PLAIN\")\n",
+  "revision": "sha256:65bdc4f2f91a12bb73306b6d1ce0b9dcad23892484c89ccf4653bc6f7c745b56"
+}

@@ -1,0 +1,5 @@
+{
+  "binary": "0d03086e6f7465100840656e7606084e4f544508706f7274100840656e760608504f52540a746f6b656e100a4066696c65060a746f6b656e",
+  "canonical": "note: @env(\"NOTE\")\nport: @env(\"PORT\")\ntoken: @file(\"token\")\n",
+  "revision": "sha256:c15ea5631aa37bd67ff06b86c3f6ee33d1dec8e64c96e78dc7938ed67e604e05"
+}
