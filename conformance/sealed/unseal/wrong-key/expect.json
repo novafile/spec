@@ -1,4 +1,4 @@
 {
   "error": "decrypt",
-  "message": "sealed value at services[id=api].db_url does not decrypt: wrong key, or the value was changed or moved"
+  "message": "sealed value at services[id=api].db_url does not decrypt: wrong key, or the value was changed or moved, or sealed under another data key (a branch merged after a rotation; seal it again from its clear value)"
 }

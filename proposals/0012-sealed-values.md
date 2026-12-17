@@ -34,7 +34,7 @@ services:
 | Where | In place, in the document. Comments, layout and unclassified values stay readable and diffable |
 | Encryption | Envelope encryption as in sops: one random 256-bit data key per document, XChaCha20-Poly1305 per value |
 | Plaintext | The canonical binary encoding (§5.2) of the clear value, so its kind survives: a sealed `u16` unseals to an `int` |
-| Binding | The associated data names the schema and the value's **stable path**, so a ciphertext cannot be moved to another field or document |
+| Binding | The associated data names the schema and the value's **stable path**, so a ciphertext cannot be moved to another field, or to a document of another schema or data key |
 | Key distribution | `@seal <kind> <wrapped key> [<label>]` header lines, one per recipient. `age` is the built-in kind; KMS, vaults and password managers plug in as other kinds |
 | Typing | A sealed value satisfies its classified type during validation; unsealing checks the clear value against the type |
 | Applications | Key-level core without I/O: read the `@seal` lines, unwrap the key (with age, a KMS call, anything), unseal. One-call loaders for serde and facet, the same calls in WebAssembly |
@@ -67,7 +67,13 @@ Entries marked ○ are from background knowledge and were not re-read for this d
 Sealing adds a third tier to 0009.3.
 
 - **Tier 0: storage.** Anyone or anything that reads the file without a key: `grep`, `cat`, an indexer, a backup, a pasted snippet, a fine-tuning crawl of a public repository. Sealing protects confidentiality here, and against moving a ciphertext to another place. It does not hide **that** a value is set, which field it is in, or the approximate length of the clear value.
-- **Tier 1 and 2** as in 0009. A process that holds an identity can unseal. In agent mode (`--agent`, or a detected coding agent), tools MUST NOT use an identity found on disk: only one the host configured for the agent (`NOVA_IDENTITY` in the reference implementation). The identity's location is user or host configuration, never a request parameter, never a file inside the project and never a catalog entry.
+- **Tier 1 and 2** as in 0009. A process that holds an identity can unseal. In agent mode (`--agent`, or a detected coding agent), tools MUST NOT use the user's own identity file: only an identity the host configured for the agent (`NOVA_IDENTITY` in the reference implementation). The identity's location is user or host configuration, never a request parameter, never a file inside the project and never a catalog entry. This rule prevents accidents. It is not a boundary against an agent that runs as the user and wants the key: such an agent can read the user's files and set the environment of the tools it runs. Keys that agents must not reach belong in an encrypted identity, a keyring or hardware, not in a plain file of that user.
+- **Writers without a key.** Sealing gives confidentiality, not authenticity of who sealed. Anyone who can write the file can replace a sealed value with a clear one, or replace the `@seal` lines with a data key wrapped for the old recipients **and** for themselves, and then read every value sealed into the file later; nothing in the file can tell. Tools therefore:
+  - MUST refuse, when reading a sealed document, a clear value where sealing would seal one (`@secret`, and `@personal` where the document seals it), rather than pass it on as the secret; tools that seal the result again (an editor of the clear document) may accept it;
+  - SHOULD remember each document's **key id** outside the project, trust on first use, and refuse to seal new values under another data key until the user accepts it (`nvf secret trust`); a read under a changed key warns;
+  - MUST NOT wrap a new data key for recipients taken from `@seal` labels without the user naming them or confirming them (0012.4.3), and SHOULD refuse when the label of the line the user's own identity opens names another recipient: someone edited the header.
+
+  The key id is `k:` and the first 12 bytes of SHA-256(`"nova-data-key-id/1" %x00` ‖ data key), in unpadded base64url. It names the key and reveals nothing about it.
 
 Out of scope: protecting values from a process that holds the key, rollback of a sealed value to an older ciphertext of the same place (0012.11, question 2), and key management beyond wrapping.
 
@@ -105,7 +111,7 @@ ciphertext = XChaCha20-Poly1305(key = data key, nonce, plaintext, aad)   ; inclu
   | `%x80`–`%xFF` | private use, between parties that agree on it | |
 
   Readers MUST reject a suite they do not implement and SHOULD name its number in the error. All values of a document SHOULD use one suite; a reseal keeps the suite of unchanged values. A new suite takes the same plaintext and `aad`, so the place binding and the typing are the same for every suite; it defines only its `suite-data` and the length of the data key. The suite is not a parameter of the data key: wrapping (0012.4.3) is the same for every suite.
-- `schema-name` is the schema's name without its version (`acme.example/ops`), empty for an anonymous schema. Without the version, a schema release does not invalidate ciphertexts. With the name, a ciphertext cannot be copied into a document of another schema.
+- `schema-name` is the schema's name without its version (`acme.example/ops`), empty for an anonymous schema. Without the version, a schema release does not invalidate ciphertexts. With the name, a ciphertext cannot be copied into a document of another schema. Two documents of one schema under one data key (a copy, such as staging cloned from production) share their associated data, so ciphertexts can move between them; the name is empty for every anonymous schema.
 - `stable-path` is the path text (§7.1) of the value where record fields are named, map entries are named by their key, and **list and set elements are named by their `@key`**: `[id=api]` if the element's type has exactly one `@key` field and the element holds it, `[*]` otherwise. A path through a keyed list survives inserts, removals and reorders; one through an unkeyed list survives them too, at the price that ciphertexts can be swapped between its elements. Classified key fields are forbidden (0009.4), so a stable path never contains a classified value.
 - **Limits of stable paths.** Changing an element's `@key` value (renaming `id: api` to `id: gateway`) changes the stable path of everything sealed inside it: those values no longer decrypt and must be sealed again from their clear values. Tools that rename keys SHOULD unseal and reseal the element; the reference implementation does not yet, and reports the failure at the next unseal. A schema change from one list form to another (unkeyed to keyed) changes stable paths too.
 - Nonces are random, so the same clear value seals differently every time. Equal secrets are not visible as equal ciphertexts, and the revision of a sealed document is no oracle for low-entropy secrets (0009.6.5).
@@ -120,17 +126,17 @@ ciphertext = XChaCha20-Poly1305(key = data key, nonce, plaintext, aad)   ; inclu
 - **Parameters** say how, where the mechanism has settings that are not secret: a key id, a KDF's cost and salt, a KMS region. Names are lowercase letters, digits, `-` and `_`; a name appears once; values contain no whitespace, `,`, `(` or `)` (base64 and hex are fine). The written form has no spaces (`argon2id(m=65536,t=3,p=4,salt=…)`); readers accept spaces after commas. A mechanism defines its parameters, and a reader MUST reject a stanza with parameters its mechanism does not define rather than ignore them.
 - **Binding.** The *mechanism* is `kind`, with the parameters exactly as written, in order. Mechanisms defined here use it as associated data when wrapping the key, so a changed parameter (a lowered cost, another key id) makes unwrapping fail instead of silently weakening it. Mechanisms defined elsewhere SHOULD do the same.
 - `body` is the wrapped data key in base64. Its format belongs to the mechanism.
-- `label` is the rest of the line: who the key is wrapped for (an `age1…` recipient, a key ARN). It is for people and for re-wrapping, never for unwrapping.
+- `label` is the rest of the line: who the key is wrapped for (an `age1…` recipient, a key ARN). It is for people, never for unwrapping, and not to be trusted for re-wrapping: anyone who can write the file can edit it.
 - Mechanisms defined here:
 
   | Mechanism | Parameters | Body |
   | --- | --- | --- |
   | `age` | none (age files carry their own) | an age file (binary format) whose plaintext is the data key, encrypted to one or more age recipients (X25519, SSH, scrypt passphrase, plugins) |
   | `psk(id=…)` | `id`: names the pre-shared 256-bit key, so a reader with several picks the right one | `nonce(24) ‖ XChaCha20-Poly1305(psk, nonce, data key, "nova-seal-psk/1" %x00 mechanism)` |
-  | `argon2id(m=…,t=…,p=…,salt=…)` | `m`: memory in KiB (at least 19456), `t`: iterations (at least 2), `p`: lanes (at least 1), `salt`: base64 of 16 or more random bytes | `nonce(24) ‖ XChaCha20-Poly1305(Argon2id(passphrase, salt, m, t, p, 32 bytes), nonce, data key, "nova-seal-argon2id/1" %x00 mechanism)` |
+  | `argon2id(m=…,t=…,p=…,salt=…)` | `m`: memory in KiB (19456 to 262144), `t`: iterations (2 to 8), `p`: lanes (1 to 8), `salt`: base64 of 16 to 64 random bytes | `nonce(24) ‖ XChaCha20-Poly1305(Argon2id(passphrase, salt, m, t, p, 32 bytes), nonce, data key, "nova-seal-argon2id/1" %x00 mechanism)` |
 
   Readers MUST reject `argon2id` parameters below the minimums, so a header cannot downgrade the cost. A passphrase stanza needs no key file; a `psk` stanza suits machines that hold one shared secret (CI, deploy targets).
-- A document has zero or more `@seal` lines, after `@nova` and `@schema`. Each holds the same data key. A reader tries each line it has a provider for and skips unknown kinds; one that unwraps is enough.
+- A document has zero or more `@seal` lines, after `@nova` and `@schema`. Each holds the same data key. A reader tries each line it has a provider for and skips unknown kinds; one that unwraps is enough. A line that fails (malformed, another key, a wrong passphrase) does not stop the reader from trying the others; its error is reported only if none unwraps. A reader tries at most two `argon2id` lines per document.
 - `@seal` lines are directives, not part of the value: adding or removing a recipient does not change the revision. Re-encrypting under a new data key (rotation) changes every sealed value and therefore the revision.
 
 ## 0012.5 Resolution and typing
@@ -141,7 +147,7 @@ ciphertext = XChaCha20-Poly1305(key = data key, nonce, plaintext, aad)   ; inclu
 - **What is sealed.** Every `@secret` value, and with `--personal` every `@personal` value. Of those, the outermost places only: a classified record is one sealed value, not a record of sealed fields. A place of a class that is not being sealed is no container: a `@secret` field of a `@personal` record is sealed on its own when personal values are not.
 - **Nested seals.** Sealing personal values later seals such a record whole, with its sealed secret inside. A reader MUST accept a sealed value inside a value it unsealed and open it in turn.
 - **`null`.** A classified `null` (an optional secret that is not set) is not sealed. A sealed `null` would count as present for record rules (0010) while sealed and as absent once open.
-- **Redaction (0009).** In `redact` mode a sealed value prints as `@redacted`, like any classified value. With `--reveal`, tools unseal if they have a key, and otherwise print the sealed literal with a warning.
+- **Redaction (0009).** In `redact` mode a sealed value prints as `@redacted`, like any classified value. With `--reveal`, tools unseal if they have a key, and otherwise fail: printing the sealed literal would hand ciphertext to a script that expects the secret.
 
 ## 0012.6 Key providers
 
@@ -156,11 +162,12 @@ Every tool that writes a sealed document keeps the ciphertexts of values that di
 | Command | Effect |
 | --- | --- |
 | `nvf keygen [-o FILE]` | Writes a new age identity to `~/.config/nova/identities` (mode 0600, never over an existing file) and prints its public key. Refused in agent mode |
-| `nvf seal FILE [--recipient age1…] [--personal] [--rotate]` | Seals every classified value still in clear, in place, comments kept. A new document gets a data key wrapped for the given recipients, or for the identity's own; `--recipient` on a sealed document adds recipients; `--rotate` re-encrypts under a new key for the same age recipients, and fails if a `@seal` line of another kind would be dropped (pass the recipients then). Warns that the old clear values remain in version control history |
+| `nvf seal FILE [--recipient age1…] [--passphrase] [--personal] [--rotate [--keep-recipients]]` | Seals every classified value still in clear, in place, comments kept. A new document gets a data key wrapped for the given recipients, or for the identity's own; it is refused when the document holds sealed values but no `@seal` line (their key is lost). `--recipient` on a sealed document adds recipients, once each. `--rotate` re-encrypts under a new key for the recipients given; `--keep-recipients` takes the header's instead, after checking the label of the user's own line, and fails if a `@seal` line nvf cannot wrap for would be dropped. Both print the recipients before and after. Warns that the old clear values remain in version control history, and when only one key opens the document |
+| `nvf secret trust FILE` | Remembers the document's current data key id, after a teammate rotated it. Refused in agent mode |
 | `nvf secret set FILE PATH [--typed]` | Reads the value from stdin (a string, or with `--typed` a NOVA flow value), validates, seals and writes it. Refuses a path that is not classified. The clear value never exists in a file |
 | `nvf edit FILE` | Opens the clear document in `$VISUAL`/`$EDITOR` from a private temporary file (mode 0600) in `$XDG_RUNTIME_DIR` or the system temporary directory, then seals it again and deletes the copy. Refused in agent mode, and when the temporary directory is inside the project (a `TMPDIR` under the repository). Unix only, since the editor runs through `sh` |
-| `nvf unseal FILE [-o OUT]` | Prints the clear document without `@seal` lines. Never writes over the sealed file |
-| `nvf get/convert/… --reveal` | Unseals before revealing, when an identity is available; otherwise prints the sealed values with a warning, and in agent mode fails |
+| `nvf unseal FILE [-o OUT]` | Prints the clear document without `@seal` lines. `-o` writes a new file (mode 0600) outside the project only. Fails on a clear value where the document seals values |
+| `nvf get/convert/… --reveal` | Unseals before revealing; fails without a key |
 | `nvf patch` | On a sealed document, seals every classified value the patch wrote before storing it; without a key, the patch fails instead of storing it in clear |
 | `nvf convert --to json/yaml/binary/…` | Warns (or with `--strict` fails) that the `@seal` lines are lost |
 | `nvf lint` | `classified-in-clear` (warning): a `@secret` value stored in clear, found through the document's schema. A file with such findings prints them without source snippets, which would show the secret or a neighbouring one |
@@ -171,17 +178,19 @@ Editors get sealing from the language server, so every editor that speaks LSP sh
 
 | Request | Result |
 | --- | --- |
-| `nova/seal` `{uri, text, identity, personal?}` | `{text, sealed}`: the document with every classified value still in clear sealed; a new data key for the identity's recipient if the document has none |
-| `nova/unseal` `{uri, text, identity}` | `{text}`: the clear document without `@seal` lines |
-| `nova/reseal` `{uri, text, clear, identity}` | `{text}`: the edited clear document sealed again, unchanged values keeping their ciphertexts |
-| `nova/setSecret` `{uri, text, identity, path, value}` | `{text}`: one classified value set and sealed; `value` is a string where the type is string-like, else a NOVA flow value |
-| `nova/reveal` `{uri, text, identity, position}` | `{path, value}`: the clear value at a position |
-| `nova/classified` `{uri, text}` | `[{path, class, sealed}]`: the classified values present |
+| `nova/seal` `{uri, text, identity, personal?, keyId?}` | `{text, sealed, keyId}`: the document with every classified value still in clear sealed; a new data key for the identity's recipient if the document has none |
+| `nova/unseal` `{uri, text, identity}` | `{text, keyId}`: the clear document without `@seal` lines |
+| `nova/reseal` `{uri, text, clear, identity, keyId?}` | `{text, keyId}`: the edited clear document sealed again, unchanged values keeping their ciphertexts |
+| `nova/setSecret` `{uri, text, identity, path, value, keyId?}` | `{text, keyId}`: one classified value set and sealed; `value` is a string where the type is string-like, else a NOVA flow value |
+| `nova/reveal` `{uri, text, identity, position}` | `{path, value, keyId}`: the clear value at a position |
+| `nova/classified` `{uri, text}` | `[{path, class, sealed, range}]`: the classified values present, `range` covering the value only. `text` may be the clear document of `uri`, so an editor can black out its values |
+
+- `keyId` is the data key's id (0012.3). Clients remember it per document and pass it with writes; the server refuses a write under another key with an error that starts "the data key of this document is not the one you last used", and the client asks the user before trusting the new key. Writes also fail when the label of the line the identity opens names another recipient.
 
 - Hovers on a sealed value show its schema type and class, never the clear value. The `classified-in-clear` lint runs with the document's schema.
 - A client that implements the commands `novafile.sealDocument [uri]` and `novafile.setSecret [uri, path]` says so with the initialization option `{"sealCommands": true}`; the server then offers them as code actions on classified values.
 - Requests and responses carry keys and clear values. Clients MUST NOT log them: the VS Code extension refuses to send them while LSP tracing is on.
-- Clear text belongs in memory only. The VS Code extension opens it in an in-memory tab (`nova-sealed:` scheme) that reseals on save and is not reopened from history after a reload, and asks for single values in password boxes.
+- Clear text belongs in memory only. The VS Code extension opens it in an in-memory tab (`nova-sealed:` scheme) that reseals on save and is not reopened from history after a reload, and asks for single values in password boxes. In that tab it blacks out classified values until a selection touches them; that hides them on screen only, since other extensions read the tab's text.
 
 ## 0012.8 Overlays
 
@@ -235,5 +244,7 @@ The cases live under `conformance/sealed/`, apart from the normative categories,
 7. **Further suites and mechanisms.** A misuse-resistant suite (AES-256-GCM-SIV, or XChaCha20-Poly1305-SIV) for hardware without fast ChaCha? Registered KMS mechanisms (`aws-kms(region=…,key=…)`), so that tools agree on their parameters?
 8. **Other age identity types.** SSH keys, passphrases (scrypt) and age plugins for hardware tokens. The reference implementation supports X25519 identities only.
 9. **Lint severity.** `classified-in-clear` is a warning, so `nvf lint` fails on a project that keeps secrets in clear today. Keep it a warning (the point is to stop that), or start as a hint for one release?
+10. **Document identity and key commitment.** A random document id in the header and in the associated data would stop ciphertexts moving between copies of a document; a key id in each payload would let `nvf lint` find values sealed under another key (after a merge with a rotation) without the key. Both change the format.
+11. **Merges.** A git merge driver that unseals base, ours and theirs and seals the result would make rotations and concurrent sealing merge safely. Until then, CI runs `nvf unseal FILE > /dev/null` after merges.
 
 **Not yet in the reference implementation:** passphrases and pre-shared keys in the language server and in WebAssembly (`age`, `psk` and `argon2id` are implemented in `novafile-seal`, `age` and `argon2id` in `nvf`), the `seal` field of binary frame headers and JSON import (question 5), the language version gate (question 4), fixed-nonce test vectors (the conformance cases test decryption, not encryption), the amendments to §4, §5, §6.4, §12, §13.1 and Appendix E (to be written on merge; §2 and Appendix C carry notes), the IntelliJ plugin (it can use the requests of 0012.7.1), and the tree-sitter grammar and nova-jvm, which show `@sealed` as a parse error until updated. The VS Code extension has the commands of 0012.7.1 and highlights sealed values.
