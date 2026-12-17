@@ -1,0 +1,9 @@
+{
+  "error": true,
+  "issue_paths": [
+    "note"
+  ],
+  "messages": [
+    "sealed value in a position whose type is not classified"
+  ]
+}

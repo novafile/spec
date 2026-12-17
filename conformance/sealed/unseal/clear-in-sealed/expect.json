@@ -1,0 +1,4 @@
+{
+  "error": "clear",
+  "message": "services[1].db_url hold(s) a clear value where this sealed document seals values; someone without the key may have written it. Check it, then seal it with `nvf seal`"
+}

@@ -1,0 +1,4 @@
+{
+  "error": "invalid",
+  "message": "document does not conform to its schema:\n  services[0].pin: value is out of range for u16"
+}
