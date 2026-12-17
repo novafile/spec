@@ -131,7 +131,7 @@ ciphertext = XChaCha20-Poly1305(key = data key, nonce, plaintext, aad)   ; inclu
 
   | Mechanism | Parameters | Body |
   | --- | --- | --- |
-  | `age` | none (age files carry their own) | an age file (binary format) whose plaintext is the data key, encrypted to one or more age recipients (X25519, SSH, scrypt passphrase, plugins) |
+  | `age` | none (age files carry their own) | an age file (binary format) whose plaintext is the data key, encrypted to one or more age recipients (post-quantum ML-KEM-768 + X25519 `age1pq1…`, X25519 `age1…`, SSH, scrypt passphrase, plugins) |
   | `psk(id=…)` | `id`: names the pre-shared 256-bit key, so a reader with several picks the right one | `nonce(24) ‖ XChaCha20-Poly1305(psk, nonce, data key, "nova-seal-psk/1" %x00 mechanism)` |
   | `argon2id(m=…,t=…,p=…,salt=…)` | `m`: memory in KiB (19456 to 262144), `t`: iterations (2 to 8), `p`: lanes (1 to 8), `salt`: base64 of 16 to 64 random bytes | `nonce(24) ‖ XChaCha20-Poly1305(Argon2id(passphrase, salt, m, t, p, 32 bytes), nonce, data key, "nova-seal-argon2id/1" %x00 mechanism)` |
 
@@ -153,7 +153,7 @@ ciphertext = XChaCha20-Poly1305(key = data key, nonce, plaintext, aad)   ; inclu
 
 - The core of an implementation is **key-level**: it reads `@seal` lines, receives a 32-byte data key, and seals or unseals. Wrapping and unwrapping happen outside it, so the core needs no I/O, no network and no async interface, and runs unchanged in WebAssembly.
 - A **provider** wraps a data key for a recipient (`Recipient::wrap → Stanza`) or unwraps a stanza of its kind (`Identity::unwrap → Option<DataKey>`). Implementations ship `age`; hosts add KMS or vault providers, or JavaScript code unwraps the key itself and passes the bytes in.
-- **Identities in the reference CLI**: `NOVA_IDENTITY` (an `AGE-SECRET-KEY-1…` key, or the path of an age identity file), else `nova/identities` in the user's configuration directory (`$XDG_CONFIG_HOME`, `~/.config`, `%APPDATA%`). A passphrase for `argon2id` lines comes from `NOVA_PASSPHRASE`; `nvf seal --passphrase` adds one, and `--rotate` keeps it. Agent mode uses only `NOVA_IDENTITY` and `NOVA_PASSPHRASE`, which the host sets (0012.3). When an agent has no identity, tools refuse to unseal, `--reveal` included, and the refusal names no place where a key could be found.
+- **Identities in the reference CLI**: `NOVA_IDENTITY` (an `AGE-SECRET-KEY-PQ-1…` or `AGE-SECRET-KEY-1…` key, or the path of an age identity file), else `nova/identities` in the user's configuration directory (`$XDG_CONFIG_HOME`, `~/.config`, `%APPDATA%`). A passphrase for `argon2id` lines comes from `NOVA_PASSPHRASE`; `nvf seal --passphrase` adds one, and `--rotate` keeps it. Agent mode uses only `NOVA_IDENTITY` and `NOVA_PASSPHRASE`, which the host sets (0012.3). When an agent has no identity, tools refuse to unseal, `--reveal` included, and the refusal names no place where a key could be found.
 
 ## 0012.7 Tools
 
@@ -242,7 +242,7 @@ The cases live under `conformance/sealed/`, apart from the normative categories,
 5. **Binary frames and JSON.** Should binary frames carry `@seal` lines next to the schema in their header, and should JSON import accept `{"$sealed": …}` with a top-level `"$seal"`, so that sealed documents survive conversion?
 6. **Length.** A ciphertext is as long as the canonical encoding plus 41 bytes, so it reveals the clear value's length. Pad to a bucket size (for example, the next multiple of 32 bytes)?
 7. **Further suites and mechanisms.** A misuse-resistant suite (AES-256-GCM-SIV, or XChaCha20-Poly1305-SIV) for hardware without fast ChaCha? Registered KMS mechanisms (`aws-kms(region=…,key=…)`), so that tools agree on their parameters?
-8. **Other age identity types.** SSH keys, passphrases (scrypt) and age plugins for hardware tokens. The reference implementation supports X25519 identities only.
+8. **Other age identity types.** SSH keys, passphrases (scrypt) and age plugins for hardware tokens. The reference implementation supports post-quantum (`age1pq1…`, made by `nvf keygen`) and X25519 identities. A post-quantum recipient is about 2000 characters, so its `@seal` lines are long; tools SHOULD shorten labels in messages.
 9. **Lint severity.** `classified-in-clear` is a warning, so `nvf lint` fails on a project that keeps secrets in clear today. Keep it a warning (the point is to stop that), or start as a hint for one release?
 10. **Document identity and key commitment.** A random document id in the header and in the associated data would stop ciphertexts moving between copies of a document; a key id in each payload would let `nvf lint` find values sealed under another key (after a merge with a rotation) without the key. Both change the format.
 11. **Merges.** A git merge driver that unseals base, ours and theirs and seals the result would make rotations and concurrent sealing merge safely. Until then, CI runs `nvf unseal FILE > /dev/null` after merges.
