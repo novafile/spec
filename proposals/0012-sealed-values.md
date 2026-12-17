@@ -170,7 +170,9 @@ Every tool that writes a sealed document keeps the ciphertexts of values that di
 | `nvf get/convert/… --reveal` | Unseals before revealing; fails without a key |
 | `nvf patch` | On a sealed document, seals every classified value the patch wrote before storing it; without a key, the patch fails instead of storing it in clear |
 | `nvf convert --to json/yaml/binary/…` | Warns (or with `--strict` fails) that the `@seal` lines are lost |
-| `nvf lint` | `classified-in-clear` (warning): a `@secret` value stored in clear, found through the document's schema. A file with such findings prints them without source snippets, which would show the secret or a neighbouring one |
+| `nvf lint` | `sealed-missing-recipient` (warning): a sealed document has no `@seal` line labelled with a recipient of the recipients file (see below). `classified-in-clear` (warning): a `@secret` value stored in clear, found through the document's schema. A file with such findings prints them without source snippets, which would show the secret or a neighbouring one |
+
+**Required recipients.** The reference CLI reads a recipients file, `NOVA_RECIPIENTS` or `nova/recipients` in the user's configuration directory, never a file in the project: age public keys, one per line, for keys every sealed document must have, such as an offline break-glass key. Every new data key (a new document, a rotation) is wrapped for them too, `nvf seal` adds the ones an existing document lacks, and lint reports them missing. The file MUST NOT hold secret keys; tools refuse such a line without repeating it. The check reads labels, which are not authenticated: it finds forgotten recipients, while only unsealing with the key proves access.
 
 ### 0012.7.1 Editors
 
