@@ -1,0 +1,13 @@
+@schema conformance.test/sealed@1.0.0
+
+services:
+  - id: api
+    db_url: @sealed("CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQ==")
+    pin: @sealed("AoEP3AXCAoqDTt5Xw+Lop2ZCLHOexc3Jt6ReX561pAqZSGaRxEF+RzlKre/JfOFj87Gp2GsIYkeeimDDWznaXoLu+atR60kXg3SkcKeBfNv4/Pp5og==")
+    admin: @sealed("AoEP3AXCAoqDTt5XwzFLo4Ve42K5VRy5BcUZMVjLDwZwI6BfbwuvuWucF7V5WGNvm7KmE8s82dmJrkQqiXf80bPC4zEVJBk9/0HR5mDOL3x50Lvr7A==")
+  - id: web
+    db_url: @sealed("AoEP3AXCAoqDTt5XwyHru6WomNsBvBNazVYq1gXyTARp5X6Rth7JRoo4xrne2VFAApG37H6HwOmhkMvMwbcioA0BHUpIi94Eof5HATAFGJz0lZ7mmw==")
+tokens:
+  - @sealed("AoEP3AXCAoqDTt5Xww2fhcWiIhHnUEu0ZFM6org5BcTJKxJeRyvNnPdgneJ09fFvJxrIs5DgoCTBcO8Ny1HmawhfFeO25upF690k0zEl9rSoCL+97A==")
+  - @sealed("AoEP3AXCAoqDTt5XwwrJ2D9q0F1UCxgIVSDA93Ml5bMFB0fzIaWY8DuQZvURL6G1FQPs/RCi7N3bnnlRH/gb65uuFmGVtZ7y3dOaXFHbXaQOKH31OA==")
+note: hello

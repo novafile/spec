@@ -1,0 +1,4 @@
+{
+  "error": "write-only",
+  "message": "sealed value at services[id=web].db_url was written for the age recipients only; open the document with an age identity, or seal it again with one"
+}

@@ -1,0 +1,4 @@
+{
+  "error": "other-key",
+  "message": "sealed value at services[id=api].db_url was sealed under another data key (k:uQJEfDdYjjltDSsr; this document's is k:gQ_cBcICioNO3lfD): a branch merged after a rotation, or a value copied from another document; seal it again from its clear value"
+}

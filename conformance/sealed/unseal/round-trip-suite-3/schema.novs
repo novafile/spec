@@ -1,0 +1,17 @@
+@schema conformance.test/sealed@1.0.0
+@root Doc
+
+record Credentials @secret:
+  user: string
+  password: string
+
+record Service:
+  id: string @key
+  db_url: string @secret
+  pin?: u16 @secret
+  admin?: Credentials
+
+record Doc:
+  services: list<Service>
+  tokens?: list<string @secret>
+  note?: string

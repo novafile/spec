@@ -1,0 +1,4 @@
+{
+  "error": "format",
+  "message": "malformed sealed data: unknown cipher suite 9 of a sealed value"
+}

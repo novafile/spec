@@ -1,0 +1,4 @@
+{
+  "error": "format",
+  "message": "\"$seal\" must be an array of @seal lines"
+}
