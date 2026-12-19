@@ -1,0 +1,6 @@
+{
+  "col": 4,
+  "error": true,
+  "line": 2,
+  "message": "@sealed needs NOVA 0.2; declare @nova 0.2"
+}

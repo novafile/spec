@@ -1,0 +1,8 @@
+{
+  "seal": [],
+  "value": {
+    "binary": "0d010a746f6b656e0d010e247365616c6564060841674543",
+    "canonical": "token:\n  \"$sealed\": AgEC\n",
+    "revision": "sha256:eca4f678a464cc65399c5685ef68cb06fca405606bfdb3d63f09b8af45c66486"
+  }
+}

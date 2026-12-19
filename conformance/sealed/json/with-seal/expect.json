@@ -1,0 +1,10 @@
+{
+  "seal": [
+    "age AAAA age1example"
+  ],
+  "value": {
+    "binary": "0d03086c6973740a01100e407365616c6564070101086e6f7465060468690a746f6b656e100e407365616c65640703020102",
+    "canonical": "list: [@sealed(\"AQ==\")]\nnote: hi\ntoken: @sealed(\"AgEC\")\n",
+    "revision": "sha256:133b33ecb6c78b239bffdbae72b538380d73ab4e0e5a93605828d1a015c3e937"
+  }
+}
